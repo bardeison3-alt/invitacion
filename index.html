@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#d4c5b0" />
+  <meta name="msapplication-navbutton-color" content="#d4c5b0" />
+  <meta name="apple-mobile-web-app-title" content="Boda D&D" />
+  <link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Boda%20Deison%20%26%20Dina%22%2C%22short_name%22%3A%22Boda%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22fullscreen%22%2C%22background_color%22%3A%22%23d4c5b0%22%2C%22theme_color%22%3A%22%23d4c5b0%22%2C%22orientation%22%3A%22portrait%22%7D" />
+  <title>Deison &amp; Dina &mdash; Nos Casamos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      min-height: 100vh;
+      min-height: 100dvh;
+      min-height: -webkit-fill-available;
+      font-family: 'Cormorant Garamond', serif;
+      background: #d4c5b0;
+      overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.invitation-open {
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       AUDIO TOGGLE
+    ============================================================ */
+    .audio-toggle {
+      position: fixed;
+      bottom: 20px; right: 20px;
+      z-index: 9999;
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      border: 2px solid rgba(139,109,76,0.6);
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s ease;
+      opacity: 0; visibility: hidden;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+    .audio-toggle.visible { opacity: 1; visibility: visible; }
+    .audio-toggle:hover { background: rgba(255,255,255,0.7); transform: scale(1.1); }
+    .audio-toggle svg { width: 22px; height: 22px; fill: #6b5438; }
+    .audio-toggle .icon-muted { display: none; }
+    .audio-toggle.muted .icon-playing { display: none; }
+    .audio-toggle.muted .icon-muted { display: block; }
+
+    /* ============================================================
+       PANTALLA DEL SOBRE
+    ============================================================ */
+    .envelope-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #d4c5b0;
+      overflow: hidden;
+    }
+    .envelope-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      /* ── TIEMPO REDUCIDO: antes 2s/2.8s, ahora 0.6s/1.2s ── */
+      transition: opacity 0.6s ease 0.6s, visibility 0s linear 1.2s;
+    }
+
+    /* Partículas flotantes decorativas */
+    .env-particle {
+      position: absolute; pointer-events: none;
+      border-radius: 50%;
+      background: rgba(139,109,76,0.35);
+      animation: envFloat linear infinite;
+    }
+    @keyframes envFloat {
+      0%   { transform: translateY(0) scale(0); opacity: 0; }
+      10%  { opacity: 0.6; transform: translateY(-10vh) scale(1); }
+      90%  { opacity: 0.3; transform: translateY(-80vh) scale(0.5); }
+      100% { opacity: 0; transform: translateY(-100vh) scale(0); }
+    }
+
+    /* ============================================================
+       NOMBRES SOBRE EL SOBRE
+    ============================================================ */
+    .envelope-names {
+      position: absolute;
+      top: 10%;
+      text-align: center;
+      z-index: 22;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .envelope-names .name {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(48px, 12vw, 72px);
+      color: #2a2010;
+      line-height: 0.95;
+      text-shadow:
+        0 2px 4px rgba(255,255,255,0.5),
+        0 1px 0 rgba(255,255,255,0.8);
+      -webkit-font-smoothing: antialiased;
+    }
+    .envelope-names .amp {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(26px, 7vw, 36px);
+      color: #5a4530;
+      display: block;
+      line-height: 1.6;
+    }
+    .envelope-screen.opening .envelope-names { opacity: 0; }
+
+    /* ============================================================
+       SOLAPAS FULLSCREEN
+       El punto central de convergencia es (50%, 52%) en todas.
+       Las líneas SVG deben apuntar exactamente al mismo punto.
+    ============================================================ */
+
+    .flap-top {
+      position: absolute; inset: 0;
+      clip-path: polygon(0 0, 100% 0, 50% 52%);
+      background: #d8c9b5;
+      z-index: 16;
+      transform-origin: top center;
+      transition: transform 4.5s cubic-bezier(0.37, 0, 0.63, 1);
+    }
+    .flap-bottom {
+      position: absolute; inset: 0;
+      clip-path: polygon(0 100%, 100% 100%, 50% 52%);
+      background: #cbbda8;
+      z-index: 14;
+      transform-origin: bottom center;
+      transition: transform 4.5s cubic-bezier(0.37, 0, 0.63, 1) 0.2s;
+    }
+    .flap-left {
+      position: absolute; inset: 0;
+      clip-path: polygon(0 0, 0 100%, 50% 52%);
+      background: #d1c3ae;
+      z-index: 15;
+      transform-origin: left center;
+      transition: transform 4.5s cubic-bezier(0.37, 0, 0.63, 1) 0.2s;
+    }
+    .flap-right {
+      position: absolute; inset: 0;
+      clip-path: polygon(100% 0, 100% 100%, 50% 52%);
+      background: #d1c3ae;
+      z-index: 15;
+      transform-origin: right center;
+      transition: transform 4.5s cubic-bezier(0.37, 0, 0.63, 1) 0.2s;
+    }
+
+    /*
+      ============================================================
+      LÍNEAS DE PLIEGUE SVG — ALINEADAS EXACTAMENTE CON LAS SOLAPAS
+      
+      Cada solapa converge en el punto (50%, 52%) del viewport.
+      El SVG usa viewBox="0 0 100 100" con preserveAspectRatio="none",
+      por lo tanto el punto central es exactamente x=50, y=52.
+      
+      Las 4 líneas van desde cada esquina (0,0), (100,0), (0,100), (100,100)
+      hasta el punto central (50, 52) — igual que los clip-path.
+      ============================================================
+    */
+    .envelope-lines {
+      position: absolute; inset: 0;
+      z-index: 17;
+      pointer-events: none;
+      transition: opacity 0.4s ease 0.1s;
+    }
+    .envelope-screen.opening .envelope-lines { opacity: 0; }
+
+    /* ============================================================
+       SELLO DE CERA
+    ============================================================ */
+    .wax-seal {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      width: 280px; height: 280px;
+      cursor: pointer; border: none; outline: none;
+      background: transparent;
+      padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      animation: sealPulse 2.8s ease-in-out infinite 1.8s;
+      transition: transform 0.2s ease;
+      filter: drop-shadow(0 8px 20px rgba(0,0,0,0.4)) drop-shadow(0 0 30px rgba(139,109,76,0.3));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wax-seal:hover { transform: translate(-50%, -50%) scale(1.1); }
+    .wax-seal img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    @keyframes sealPulse {
+      0%,100% { filter: drop-shadow(0 8px 20px rgba(0,0,0,0.4)) drop-shadow(0 0 25px rgba(139,109,76,0.25)); }
+      50%     { filter: drop-shadow(0 8px 20px rgba(0,0,0,0.4)) drop-shadow(0 0 45px rgba(139,109,76,0.7)); }
+    }
+    .envelope-screen.opening .wax-seal {
+      animation: sealFadeElegant 1.2s ease-out forwards;
+    }
+    @keyframes sealFadeElegant {
+      0%   { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+      30%  { transform: translate(-50%,-50%) scale(1.08); opacity: 1; }
+      100% { transform: translate(-50%,-50%) scale(0.3) translateY(-20px); opacity: 0; }
+    }
+
+    /* CTA debajo del sobre */
+    .envelope-cta {
+      position: absolute;
+      bottom: 12%;
+      text-align: center;
+      z-index: 22;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .envelope-cta .line1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(15px, 4vw, 18px);
+      color: #3d3024;
+      line-height: 1.6; font-weight: 600;
+    }
+    .envelope-cta .line2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(16px, 4.5vw, 20px);
+      color: #5a4530; font-weight: 700;
+      letter-spacing: 1px;
+      animation: softBounce 2.8s ease-in-out infinite 2.5s;
+    }
+    .envelope-screen.opening .envelope-cta { opacity: 0; }
+    @keyframes softBounce {
+      0%,100%{ transform: translateY(0); }
+      50%    { transform: translateY(5px); }
+    }
+
+    /* ── ESTADO ABIERTO ── */
+    .envelope-screen.opening .flap-top    { transform: translateY(-102%); }
+    .envelope-screen.opening .flap-bottom { transform: translateY(102%); }
+    .envelope-screen.opening .flap-left   { transform: translateY(102%); }
+    .envelope-screen.opening .flap-right  { transform: translateY(102%); }
+
+    /* Partículas doradas */
+    .golden-particle {
+      position: absolute;
+      background: radial-gradient(circle, rgba(212,168,85,0.8) 0%, rgba(184,144,61,0.4) 50%, transparent 100%);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 100;
+    }
+    @keyframes goldenFloat {
+      0% { opacity: 0; transform: translate(0, 0) scale(0); }
+      20% { opacity: 0.8; transform: scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); }
+    }
+
+    /* ============================================================
+       INVITACION — scrollable
+    ============================================================ */
+    .invitation-wrapper {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      opacity: 0; visibility: hidden;
+      transition: opacity 1.2s ease, visibility 1.2s ease;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .invitation-wrapper.visible { opacity: 1; visibility: visible; }
+
+    .inv-section-hero {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    .inv-bg {
+      position: absolute; inset: 0; z-index: 0;
+    }
+    .inv-bg video {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .inv-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(243, 238, 230, 0.50);
+    }
+
+    .sparkle-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .sparkle {
+      position: absolute; background: #8b6d4c; border-radius: 50%; opacity: 0;
+      animation: sparkleAnim ease-in-out infinite;
+    }
+    @keyframes sparkleAnim {
+      0%,100%{ opacity:0; transform:scale(0); }
+      50%    { opacity:0.5; transform:scale(1); }
+    }
+
+    .flor-tl {
+      position: absolute;
+      top: -20px; left: -90px;
+      width: clamp(300px, 60vw, 400px);
+      pointer-events: none; z-index: 100;
+      transform-origin: top left;
+    }
+    .flor-br {
+      position: absolute;
+      bottom: -20px; right: -90px;
+      width: clamp(300px, 60vw, 400px);
+      pointer-events: none; z-index: 100;
+      transform: rotate(180deg);
+      transform-origin: center center;
+    }
+
+    .gold-dust {
+      position: absolute; pointer-events: none; z-index: 99;
+    }
+    .gold-dust-tr {
+      top: 0; right: 0;
+      width: clamp(100px, 30vw, 180px);
+      height: clamp(100px, 30vw, 180px);
+      background: radial-gradient(ellipse at 90% 10%,
+        rgba(139,109,76,0.15) 0%, rgba(139,109,76,0.05) 40%, transparent 70%);
+    }
+
+    .gold-particle {
+      position: absolute; pointer-events: none; z-index: 98;
+      border-radius: 50%; background: #8b6d4c; opacity: 0;
+      animation: goldFloat ease-in-out infinite;
+    }
+    @keyframes goldFloat {
+      0%, 100% { opacity: 0; transform: scale(0.3); }
+      50% { opacity: 0.6; transform: scale(1); }
+    }
+
+    .card-content {
+      position: absolute; inset: 0; z-index: 5;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 0 24px;
+    }
+
+    .names-heart-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 4px;
+      position: relative;
+    }
+    .names-heart-wrap .name-flowing {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(40px, 11vw, 60px);
+      color: #111111;
+      line-height: 1;
+      text-shadow: 0 1px 3px rgba(255,255,255,0.8), 0 2px 10px rgba(255,255,255,0.4);
+      -webkit-font-smoothing: antialiased;
+    }
+    .names-heart-wrap .heart-connector {
+      position: relative;
+      width: clamp(40px, 10vw, 56px);
+      height: clamp(40px, 10vw, 56px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 -2px;
+    }
+    .names-heart-wrap .heart-connector svg {
+      width: 100%; height: 100%;
+      fill: none;
+      stroke: #111111;
+      stroke-width: 1.3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .names-heart-wrap::before,
+    .names-heart-wrap::after {
+      content: '';
+      position: absolute;
+      top: 58%;
+      width: clamp(20px, 8vw, 50px);
+      height: 1px;
+      background: #111111;
+      opacity: 0.5;
+    }
+    .names-heart-wrap::before { right: calc(100% + 4px); }
+    .names-heart-wrap::after  { left: calc(100% + 4px); }
+
+    .couple-wrap {
+      position: relative;
+      width: clamp(100px, 30vw, 145px);
+      margin: 10px auto 4px;
+    }
+    .couple-video { width: 100%; display: block; border-radius: 50%; }
+
+    .flor-video {
+      position: absolute;
+      bottom: -18px; left: 50%;
+      transform: translateX(-50%);
+      width: 130%; pointer-events: none; z-index: 10;
+    }
+
+    .msg {
+      font-size: clamp(14px, 3vw, 15px);
+      color: #1a1a1a; letter-spacing: 0.3px;
+      margin-top: 26px; line-height: 1.65; text-align: center;
+      font-weight: 500;
+      text-shadow: 0 1px 2px rgba(255,255,255,0.6);
+    }
+
+    .date-block {
+      width: 100%;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .divider { width: 72%; max-width: 240px; height: 1px; background: #1a1a1a; margin: 0 auto; opacity: 0.5; }
+    .date-row {
+      display: flex; align-items: center;
+      justify-content: center; gap: 12px; padding: 6px 0;
+    }
+    .d-lbl {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(11px, 2.8vw, 14px);
+      color: #111111; text-transform: uppercase;
+      letter-spacing: 3px; font-weight: 600;
+    }
+    .d-num {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(40px, 10.5vw, 56px);
+      color: #111111; line-height: 0.85;
+      font-weight: 600;
+    }
+    .d-yr {
+      font-size: 13px;
+      color: #1a1a1a;
+      letter-spacing: 6px;
+      margin-top: 6px;
+      font-weight: 600;
+      text-align: center;
+      width: 100%;
+      display: block;
+    }
+    .d-vline { width: 1px; height: 36px; background: #111111; opacity: 0.6; }
+
+    .time-txt {
+      font-size: clamp(11px, 3vw, 14px);
+      color: #111111; margin-top: 10px; line-height: 1.6;
+      font-weight: 500;
+    }
+    .venue-txt {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(11px, 3vw, 14px); font-weight: 600;
+      color: #111111; line-height: 1.5; margin-top: 2px; text-align: center;
+    }
+    .reception {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(28px, 8vw, 42px);
+      color: #111111; margin-top: 10px; line-height: 1;
+      text-shadow: 0 1px 3px rgba(255,255,255,0.8);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 18px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 110;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 6px;
+      animation: fadeInUp 1s ease 0.5s both;
+    }
+    .scroll-indicator span {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px; color: rgba(17,17,17,0.7);
+      letter-spacing: 3px; text-transform: uppercase;
+      font-weight: 600;
+    }
+    .scroll-arrow {
+      width: 20px; height: 20px;
+      border-right: 2px solid rgba(17,17,17,0.6);
+      border-bottom: 2px solid rgba(17,17,17,0.6);
+      transform: rotate(45deg);
+      animation: scrollBounce 2s ease-in-out infinite;
+    }
+    @keyframes scrollBounce {
+      0%,100% { transform: rotate(45deg) translateY(0); opacity: 0.5; }
+      50%     { transform: rotate(45deg) translateY(6px); opacity: 0.9; }
+    }
+
+    .torn-divider {
+      position: relative;
+      width: 100%;
+      height: 80px;
+      margin: 0; padding: 0;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .torn-divider svg {
+      display: block;
+      width: 100%; height: 100%;
+      filter: blur(0.5px);
+    }
+    .torn-divider--top {
+      margin-bottom: -2px;
+      background: linear-gradient(to bottom,
+        transparent 0%,
+        rgba(248,245,240,0.3) 30%,
+        rgba(248,245,240,0.7) 60%,
+        #f8f5f0 100%
+      );
+    }
+    .torn-divider--top::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 40px;
+      background: linear-gradient(to bottom,
+        transparent 0%,
+        rgba(248,245,240,0.2) 100%
+      );
+      z-index: 1;
+    }
+
+    .extra-sections {
+      position: relative;
+      z-index: 5;
+      background-color: #f8f5f0;
+      background-image: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Invitaci%C3%B3n%20de%20boda%20moderna%20floral%20elegante%20blanca-OmHm6WEh6EJlSh9Mb8OF0QWM8bTGtx.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: scroll;
+    }
+    .extra-sections::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255, 255, 255, 0.78);
+      pointer-events: none;
+    }
+
+    .sections-container {
+      position: relative;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 56px 24px 60px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 48px;
+      z-index: 1;
+    }
+
+    .quote-section {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 12px;
+      padding: 10px 0;
+    }
+    .quote-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(17px, 4.5vw, 21px);
+      color: #111111;
+      line-height: 1.7;
+      max-width: 320px;
+      text-shadow: 0 1px 4px rgba(255,255,255,1), 0 0 10px rgba(255,255,255,0.5);
+      font-weight: 500;
+    }
+    .quote-deco {
+      font-family: 'Great Vibes', cursive;
+      font-size: 34px;
+      color: #705537;
+      line-height: 1;
+    }
+
+    .countdown-section {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 16px;
+    }
+    .countdown-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(32px, 9vw, 44px);
+      color: #111111; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(255,255,255,1);
+      -webkit-font-smoothing: antialiased;
+    }
+    .countdown-subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(13px, 3.5vw, 16px);
+      color: #222; letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .countdown-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      margin-top: 8px;
+    }
+    .countdown-item {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      width: clamp(60px, 18vw, 72px);
+      height: clamp(70px, 22vw, 85px);
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1.5px solid rgba(112, 85, 55, 0.4);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    .countdown-number {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(24px, 6vw, 36px);
+      font-weight: 700;
+      color: #111111;
+      line-height: 1;
+    }
+    .countdown-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 10px;
+      color: #222;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+    .countdown-separator {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px; color: #705537;
+      line-height: 1; margin-top: -10px;
+      font-weight: 600;
+    }
+    .countdown-message {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(14px, 3.5vw, 16px);
+      color: #222; font-style: italic;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .venue-card {
+      width: 100%;
+      text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 14px;
+    }
+    .venue-card-icon {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, #705537, #523e27);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(112, 85, 55, 0.4);
+    }
+    .venue-card-icon svg { width: 26px; height: 26px; fill: #fff; }
+    .venue-card-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 8vw, 40px);
+      color: #111111; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(255,255,255,1);
+    }
+    .venue-card-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(17px, 4.8vw, 21px);
+      font-weight: 700;
+      color: #111111;
+      line-height: 1.4;
+    }
+    .venue-card-address {
+      font-size: clamp(14px, 3.5vw, 16px);
+      color: #111111; line-height: 1.6;
+      font-weight: 600;
+    }
+    .venue-card-time {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: 700;
+      color: #705537;
+      letter-spacing: 2px;
+    }
+    .btn-maps {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 32px;
+      background: #ffffff;
+      color: #705537;
+      font-family: 'Playfair Display', serif;
+      font-size: 14px; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase;
+      text-decoration: none;
+      border: 2px solid #705537; border-radius: 50px;
+      transition: background 0.3s ease, color 0.3s ease, transform 0.2s ease;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .btn-maps:hover { background: #705537; color: #fff; transform: translateY(-2px); }
+    .btn-maps svg { width: 14px; height: 14px; fill: currentColor; }
+
+    .dresscode-section {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 16px;
+    }
+    .dresscode-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 8vw, 40px);
+      color: #111111; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(255,255,255,1);
+    }
+    .dresscode-type {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(20px, 5.5vw, 26px);
+      font-weight: 700;
+      color: #705537;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .dresscode-note {
+      font-size: clamp(14px, 3.5vw, 16px);
+      color: #111111; line-height: 1.7;
+      max-width: 310px;
+      font-weight: 600;
+    }
+    .dresscode-colors {
+      display: flex; gap: 12px; align-items: center; justify-content: center;
+      margin-top: 4px;
+    }
+    .color-swatch {
+      width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.9);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .itinerary-section {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 20px;
+    }
+    .itinerary-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 8vw, 40px);
+      color: #111111; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(255,255,255,1);
+    }
+    .timeline {
+      width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; position: relative;
+    }
+    .timeline::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+      background: linear-gradient(to bottom, transparent, #705537, #705537, transparent);
+      transform: translateX(-50%);
+    }
+    .timeline-item {
+      display: flex; align-items: center; gap: 16px; padding: 16px 0; position: relative; width: 100%;
+    }
+    .timeline-item:nth-child(odd) {
+      flex-direction: row; text-align: right; padding-right: calc(50% + 24px); padding-left: 8px; justify-content: flex-end;
+    }
+    .timeline-item:nth-child(even) {
+      flex-direction: row-reverse; text-align: left; padding-left: calc(50% + 24px); padding-right: 8px; justify-content: flex-end;
+    }
+    .timeline-dot {
+      position: absolute; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%;
+      background: #705537; border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(112, 85, 55, 0.3); z-index: 2; flex-shrink: 0;
+    }
+    .timeline-time {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(14px, 3.8vw, 17px);
+      font-weight: 700;
+      color: #705537;
+    }
+    .timeline-event {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(15px, 4vw, 18px);
+      color: #111111;
+      font-weight: 700;
+    }
+
+    .attendance-section {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 16px;
+    }
+    .attendance-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 8vw, 40px);
+      color: #111111; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(255,255,255,1);
+    }
+    .attendance-question {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(20px, 5.5vw, 26px);
+      font-weight: 700;
+      color: #111111;
+    }
+    .attendance-desc {
+      font-size: clamp(14px, 3.5vw, 16px);
+      color: #111111; line-height: 1.7;
+      max-width: 300px;
+      font-weight: 600;
+    }
+    .btn-attendance {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #705537, #523e27);
+      color: #fff;
+      font-family: 'Playfair Display', serif;
+      font-size: 14px; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase;
+      text-decoration: none; border: none; border-radius: 50px;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(112, 85, 55, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-attendance:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(112, 85, 55, 0.55); }
+    .btn-attendance svg { width: 18px; height: 18px; fill: #fff; }
+
+    .gift-section {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 16px;
+    }
+    .gift-icon {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, #705537, #523e27);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(112, 85, 55, 0.4);
+    }
+    .gift-icon svg { width: 26px; height: 26px; fill: #fff; }
+    .gift-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(30px, 8vw, 40px);
+      color: #111111; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(255,255,255,1);
+    }
+    .gift-desc {
+      font-size: clamp(14px, 3.5vw, 16px);
+      color: #111111; line-height: 1.7;
+      max-width: 300px;
+      font-weight: 600;
+    }
+    .gift-account {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1.5px solid rgba(112, 85, 55, 0.4);
+      padding: 20px 16px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+    }
+    .gift-account-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px; font-weight: 700; color: #111111;
+    }
+    .gift-account-iban {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 15px; color: #111111;
+      letter-spacing: 1px; word-break: break-all; font-weight: 700;
+    }
+    .btn-copy {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 20px; margin-top: 6px;
+      background: transparent; color: #705537;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px; letter-spacing: 1.5px; font-weight: 700;
+      border: 1.5px solid #705537; border-radius: 50px;
+      cursor: pointer; transition: background 0.3s, color 0.3s;
+    }
+    .btn-copy:hover { background: #705537; color: #fff; }
+    .btn-copy svg { width: 14px; height: 14px; fill: currentColor; }
+
+    .section-separator {
+      width: 100%; display: flex; align-items: center; gap: 16px;
+    }
+    .section-separator::before,
+    .section-separator::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(to right, transparent, #705537, transparent);
+    }
+    .section-separator span {
+      font-family: 'Great Vibes', cursive;
+      font-size: 22px; color: #705537; white-space: nowrap;
+    }
+
+    .our-story-section {
+      width: 100%;
+      min-height: 400px;
+      padding: 80px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .our-story-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background: linear-gradient(180deg, #1a1512 0%, #2a2318 50%, #1a1512 100%);
+    }
+    .our-story-video {
+      position: absolute;
+      top: 50%; left: 50%;
+      min-width: 100%; min-height: 100%;
+      width: auto; height: auto;
+      transform: translate(-50%, -50%);
+      object-fit: cover;
+    }
+    .our-story-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg,
+        rgba(26,21,18,0.85) 0%,
+        rgba(26,21,18,0.7) 50%,
+        rgba(26,21,18,0.85) 100%
+      );
+      z-index: 1;
+    }
+    .our-story-section::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, rgba(139,109,76,0.15) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .our-story-content {
+      position: relative; z-index: 5;
+      max-width: 380px; margin: 0 auto;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 20px;
+    }
+    .our-story-initials {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(48px, 14vw, 72px);
+      color: #d4c5b0; line-height: 1;
+      text-shadow: 0 2px 20px rgba(212,197,176,0.3);
+    }
+    .our-story-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(32px, 9vw, 44px);
+      color: #f5f0e8; line-height: 1.2;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+    .our-story-subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(14px, 3.5vw, 17px);
+      color: #c9b99e; line-height: 1.7;
+      max-width: 320px; font-weight: 500;
+    }
+    .our-story-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 36px;
+      background: transparent; color: #d4c5b0;
+      font-family: 'Playfair Display', serif;
+      font-size: 14px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase;
+      text-decoration: none;
+      border: 2px solid #d4c5b0; border-radius: 50px;
+      cursor: pointer; transition: all 0.3s ease;
+    }
+    .our-story-btn:hover {
+      background: #d4c5b0; color: #1a1512;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(212,197,176,0.3);
+    }
+    .our-story-date {
+      font-family: 'Playfair Display', serif;
+      font-size: 13px; color: #8b6d4c;
+      letter-spacing: 5px; margin-top: 8px;
+    }
+
+    .page-footer { text-align: center; padding-top: 8px; }
+    .footer-names { font-family: 'Great Vibes', cursive; font-size: 24px; color: #705537; }
+    .footer-date { font-size: 11px; color: #555; letter-spacing: 4px; margin-top: 4px; font-weight: 600; }
+    .footer-heart { font-size: 14px; color: #705537; margin-top: 12px; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    :root { --vh: 1vh; --real-vh: 100vh; }
+
+    @supports (-webkit-touch-callout: none) {
+      html, body { height: -webkit-fill-available; }
+      .envelope-screen, .invitation-wrapper, .inv-section-hero {
+        min-height: -webkit-fill-available;
+      }
+    }
+    .envelope-screen { height: var(--real-vh, 100vh); }
+    .inv-section-hero { min-height: var(--real-vh, 100vh); }
+
+    @media all and (display-mode: standalone) {
+      html, body { height: 100%; }
+    }
+
+    .invitation-wrapper::-webkit-scrollbar { display: none; }
+    .invitation-wrapper { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+<!-- AUDIO DE FONDO -->
+<audio id="bgMusic" loop preload="auto">
+  <source src="musica.mp3" type="audio/mpeg" />
+</audio>
+
+<!-- BOTON DE AUDIO -->
+<button class="audio-toggle" id="audioToggle" aria-label="Toggle music">
+  <svg class="icon-playing" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+  <svg class="icon-muted" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+</button>
+
+<!-- ================================================================
+     PANTALLA DEL SOBRE
+================================================================ -->
+<div class="envelope-screen" id="envelopeScreen">
+
+  <!-- Partículas flotantes -->
+  <div id="envParticles" style="position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;"></div>
+
+  <!-- Nombres -->
+  <div class="envelope-names">
+    <div class="name">Deison B</div>
+    <span class="amp">&amp;</span>
+    <div class="name">Dina V</div>
+  </div>
+
+  <!-- SOLAPAS — punto de convergencia: 50% horizontal, 52% vertical -->
+  <div class="flap-bottom"></div>
+  <div class="flap-left"></div>
+  <div class="flap-right"></div>
+  <div class="flap-top"></div>
+
+  <svg class="envelope-lines"
+       viewBox="0 0 100 100"
+       preserveAspectRatio="none"
+       xmlns="http://www.w3.org/2000/svg"
+       style="position:absolute;inset:0;width:100%;height:100%;z-index:17;pointer-events:none;">
+    <defs>
+      <filter id="lsoft">
+        <feGaussianBlur stdDeviation="0.2"/>
+      </filter>
+    </defs>
+    <!-- Borde entre solapa superior y solapa izquierda -->
+    <line x1="0"   y1="0"   x2="50" y2="52"
+          stroke="rgba(90,65,38,0.40)" stroke-width="0.55" filter="url(#lsoft)"/>
+    <!-- Borde entre solapa superior y solapa derecha -->
+    <line x1="100" y1="0"   x2="50" y2="52"
+          stroke="rgba(90,65,38,0.40)" stroke-width="0.55" filter="url(#lsoft)"/>
+    <!-- Borde entre solapa inferior y solapa izquierda -->
+    <line x1="0"   y1="100" x2="50" y2="52"
+          stroke="rgba(80,55,28,0.32)" stroke-width="0.50" filter="url(#lsoft)"/>
+    <!-- Borde entre solapa inferior y solapa derecha -->
+    <line x1="100" y1="100" x2="50" y2="52"
+          stroke="rgba(80,55,28,0.32)" stroke-width="0.50" filter="url(#lsoft)"/>
+  </svg>
+
+  <!-- SELLO DE CERA -->
+  <button class="wax-seal" id="waxSeal" aria-label="Abrir invitacion">
+    <img src="sello1.png" alt="Sello de cera" />
+  </button>
+
+  <!-- CTA -->
+  <div class="envelope-cta">
+    <p class="line1">Tenemos una noticia...</p>
+    <p class="line2">Pulsa el sello para descubrir</p>
+  </div>
+
+  <!-- Partículas doradas -->
+  <div id="goldenParticles"></div>
+</div>
+
+<!-- ================================================================
+     INVITACION PRINCIPAL
+================================================================ -->
+<div class="invitation-wrapper" id="invitationWrapper">
+
+  <section class="inv-section-hero">
+
+    <div class="inv-bg">
+      <video autoplay muted loop playsinline>
+        <source src="video-fondo.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <div class="sparkle-layer" id="sparkleLayer"></div>
+
+    <img class="flor-tl" src="flor1.png" alt="" loading="lazy" />
+    <img class="flor-br" src="flor1.png" alt="" loading="lazy" />
+
+    <div class="gold-dust gold-dust-tr"></div>
+
+    <div class="gold-particle" style="width:4px;height:4px;top:12%;left:18%;animation-duration:4.2s;"></div>
+    <div class="gold-particle" style="width:3px;height:3px;top:25%;right:22%;animation-duration:3.8s;animation-delay:0.5s;"></div>
+    <div class="gold-particle" style="width:5px;height:5px;top:68%;left:12%;animation-duration:5s;animation-delay:1s;"></div>
+    <div class="gold-particle" style="width:3px;height:3px;top:78%;right:15%;animation-duration:4s;animation-delay:1.5s;"></div>
+    <div class="gold-particle" style="width:4px;height:4px;top:45%;left:8%;animation-duration:4.5s;animation-delay:0.8s;"></div>
+
+    <div class="card-content">
+
+      <div class="names-heart-wrap">
+        <span class="name-flowing">Deison</span>
+        <span class="heart-connector">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+        <span class="name-flowing">Dina</span>
+      </div>
+
+      <div class="couple-wrap">
+        <video class="couple-video" autoplay muted loop playsinline>
+          <source src="pareja.mp4" type="video/mp4">
+        </video>
+        <img class="flor-video" src="flor2.png" alt="" loading="lazy" />
+      </div>
+
+      <p class="msg">
+        Estamos muy felices de compartir contigo<br>
+        un momento inolvidable:<br>
+        <strong>Nos casamos</strong>
+      </p>
+
+      <div class="date-block">
+        <div class="divider"></div>
+        <div class="date-row">
+          <span class="d-lbl">Sabado</span>
+          <span class="d-vline"></span>
+          <span class="d-num">23</span>
+          <span class="d-vline"></span>
+          <span class="d-lbl">Enero</span>
+        </div>
+        <div class="divider"></div>
+        <p class="d-yr">2 0 2 7</p>
+      </div>
+
+      <p class="time-txt">A las <strong>4:00 PM</strong></p>
+      <p class="venue-txt">
+        Armonia Club<br>
+        Restaurante y Salon de Eventos<br>
+        Colombia
+      </p>
+
+      <p class="reception">Ceremonia &amp; Celebracion</p>
+    </div>
+
+    <div class="scroll-indicator">
+      <span>Desliza</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </section>
+
+  <div class="torn-divider torn-divider--top">
+    <svg preserveAspectRatio="none" viewBox="0 0 1200 80">
+      <defs>
+        <linearGradient id="fadeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#f8f5f0;stop-opacity:0" />
+          <stop offset="40%" style="stop-color:#f8f5f0;stop-opacity:0.4" />
+          <stop offset="70%" style="stop-color:#f8f5f0;stop-opacity:0.8" />
+          <stop offset="100%" style="stop-color:#f8f5f0;stop-opacity:1" />
+        </linearGradient>
+        <filter id="softBlur">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" />
+        </filter>
+      </defs>
+      <rect x="0" y="0" width="1200" height="80" fill="url(#fadeGradient)"/>
+      <path filter="url(#softBlur)" fill="#f8f5f0" opacity="0.6" d="M0,80 L0,45 Q50,42 100,50 Q150,56 200,44 Q250,34 300,48 Q350,58 400,46 Q450,36 500,48 Q550,58 600,44 Q650,34 700,50 Q750,62 800,46 Q850,34 900,52 Q950,64 1000,48 Q1050,36 1100,50 Q1150,60 1200,46 L1200,80 Z"/>
+    </svg>
+  </div>
+
+  <section class="extra-sections">
+    <div class="sections-container">
+
+      <div class="quote-section reveal">
+        <span class="quote-deco">"</span>
+        <p class="quote-text">El amor no mira con los ojos, sino con el alma.</p>
+        <span class="quote-deco">"</span>
+      </div>
+
+      <div class="section-separator reveal"><span>Cuenta Regresiva</span></div>
+
+      <div class="countdown-section reveal">
+        <h2 class="countdown-title">Faltan</h2>
+        <p class="countdown-subtitle">para el gran dia</p>
+        <div class="countdown-grid">
+          <div class="countdown-item">
+            <span class="countdown-number" id="countDays">00</span>
+            <span class="countdown-label">Dias</span>
+          </div>
+          <span class="countdown-separator">:</span>
+          <div class="countdown-item">
+            <span class="countdown-number" id="countHours">00</span>
+            <span class="countdown-label">Horas</span>
+          </div>
+          <span class="countdown-separator">:</span>
+          <div class="countdown-item">
+            <span class="countdown-number" id="countMins">00</span>
+            <span class="countdown-label">Min</span>
+          </div>
+          <span class="countdown-separator">:</span>
+          <div class="countdown-item">
+            <span class="countdown-number" id="countSecs">00</span>
+            <span class="countdown-label">Seg</span>
+          </div>
+        </div>
+        <p class="countdown-message">Esperamos verte ahi</p>
+      </div>
+
+      <div class="section-separator reveal"><span>Ceremonia &amp; Fiesta</span></div>
+
+      <div class="venue-card reveal">
+        <div class="venue-card-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        </div>
+        <h3 class="venue-card-title">Ceremonia &amp; Fiesta</h3>
+        <p class="venue-card-name">Armonia Club</p>
+        <p class="venue-card-address">
+          Restaurante y Salon de Eventos<br>
+          Colombia
+        </p>
+        <p class="venue-card-time">4:00 PM</p>
+        <a href="https://maps.app.goo.gl/dUdXwhGYcqqzSjRh7" target="_blank" rel="noopener" class="btn-maps">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          Ver en Mapa
+        </a>
+      </div>
+
+      <div class="section-separator reveal"><span>Codigo de Vestimenta</span></div>
+
+      <div class="dresscode-section reveal">
+        <h3 class="dresscode-title">Codigo de Vestimenta</h3>
+        <p class="dresscode-type">Formal</p>
+        <p class="dresscode-note">Te pedimos evitar el color blanco, reservado para la novia.</p>
+        <div class="dresscode-colors">
+          <span class="color-swatch" style="background:#d4c5b0;"></span>
+          <span class="color-swatch" style="background:#8b6d4c;"></span>
+          <span class="color-swatch" style="background:#5c4a3a;"></span>
+          <span class="color-swatch" style="background:#2c3e50;"></span>
+        </div>
+      </div>
+
+      <div class="section-separator reveal"><span>Itinerario</span></div>
+
+      <div class="itinerary-section reveal">
+        <h3 class="itinerary-title">Itinerario</h3>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <span class="timeline-time">4:00 PM</span>
+            <span class="timeline-event">Ceremonia</span>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <span class="timeline-time">5:00 PM</span>
+            <span class="timeline-event">Coctel</span>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <span class="timeline-time">6:30 PM</span>
+            <span class="timeline-event">Recepcion</span>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <span class="timeline-time">8:00 PM</span>
+            <span class="timeline-event">Cena</span>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <span class="timeline-time">10:00 PM</span>
+            <span class="timeline-event">Fiesta</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-separator reveal"><span>Confirma tu Asistencia</span></div>
+
+      <div class="attendance-section reveal">
+        <h3 class="attendance-title">Confirma tu Asistencia</h3>
+        <p class="attendance-question">Nos acompanas?</p>
+        <p class="attendance-desc">Por favor confirma tu asistencia antes del 10 de enero de 2027.</p>
+        <a href="#" class="btn-attendance">
+          <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          Confirmar
+        </a>
+      </div>
+
+      <div class="section-separator reveal"><span>Mesa de Regalos</span></div>
+
+      <div class="gift-section reveal">
+        <div class="gift-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/></svg>
+        </div>
+        <h3 class="gift-title">Mesa de Regalos</h3>
+        <p class="gift-desc">Tu presencia es nuestro mejor regalo. Si deseas tener un detalle, puedes hacerlo aqui:</p>
+        <div class="gift-account">
+          <span class="gift-account-name">Deison &amp; Dina</span>
+          <span class="gift-account-iban">Cuenta bancaria por confirmar</span>
+          <button class="btn-copy" id="btnCopy">
+            <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+            Copiar
+          </button>
+        </div>
+      </div>
+
+      <footer class="page-footer reveal">
+        <p class="footer-names">Deison &amp; Dina</p>
+        <p class="footer-date">23 &middot; ENERO &middot; 2027</p>
+        <p class="footer-heart">&#10084;</p>
+      </footer>
+
+    </div>
+  </section>
+
+  <section class="our-story-section">
+    <div class="our-story-bg">
+      <video class="our-story-video" autoplay muted loop playsinline poster="fondo-historia.jpg">
+        <source src="video-historia.mp4" type="video/mp4">
+      </video>
+      <div class="our-story-overlay"></div>
+    </div>
+    <div class="our-story-content">
+      <div class="our-story-initials">D &amp; D</div>
+      <h2 class="our-story-title">Nuestra Historia de Amor</h2>
+      <p class="our-story-subtitle">Descubre como empezo todo, desde el primer momento hasta este dia tan esperado</p>
+      <a href="#" class="our-story-btn">Ver nuestra historia</a>
+      <p class="our-story-date">23 &middot; 01 &middot; 2027</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+
+  // ─── PARTÍCULAS FLOTANTES EN EL SOBRE ───
+  var particleContainer = document.getElementById('envParticles');
+  for (var i = 0; i < 20; i++) {
+    var p = document.createElement('div');
+    p.className = 'env-particle';
+    var size = 2 + Math.random() * 4;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.bottom = '-5%';
+    p.style.animationDuration = (6 + Math.random() * 8) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    particleContainer.appendChild(p);
+  }
+
+  // ─── ELEMENTOS ───
+  var envelopeScreen    = document.getElementById('envelopeScreen');
+  var waxSeal           = document.getElementById('waxSeal');
+  var invitationWrapper = document.getElementById('invitationWrapper');
+  var goldenParticles   = document.getElementById('goldenParticles');
+  var bgMusic           = document.getElementById('bgMusic');
+  var audioToggle       = document.getElementById('audioToggle');
+
+  // ─── PARTÍCULAS DORADAS ───
+  function createGoldenParticles() {
+    var num = 15;
+    for (var i = 0; i < num; i++) {
+      var particle = document.createElement('div');
+      particle.className = 'golden-particle';
+      var cx = window.innerWidth / 2;
+      var cy = window.innerHeight / 2;
+      particle.style.left = (cx + (Math.random() - 0.5) * 80) + 'px';
+      particle.style.top  = (cy + (Math.random() - 0.5) * 80) + 'px';
+      var s = Math.random() * 6 + 2;
+      particle.style.width  = s + 'px';
+      particle.style.height = s + 'px';
+      particle.style.setProperty('--tx', ((Math.random() - 0.5) * 300) + 'px');
+      particle.style.setProperty('--ty', ((Math.random() - 0.5) * 300 - 100) + 'px');
+      goldenParticles.appendChild(particle);
+    }
+  }
+
+  // ─── ABRIR SOBRE ───
+  var opened = false;
+
+  function openEnvelope() {
+    if (opened) return;
+    opened = true;
+
+    envelopeScreen.classList.add('opening');
+
+    createGoldenParticles();
+    setTimeout(function() {
+      var parts = goldenParticles.querySelectorAll('.golden-particle');
+      parts.forEach(function(pt, idx) {
+        pt.style.animation = 'goldenFloat 2.5s ease-out forwards';
+        pt.style.animationDelay = (idx * 0.05) + 's';
+      });
+    }, 400);
+
+    // ── TIEMPO REDUCIDO: invitación aparece a los 1.4s (antes 2.2s) ──
+    setTimeout(function() {
+      invitationWrapper.classList.add('visible');
+      document.body.classList.add('invitation-open');
+      audioToggle.classList.add('visible');
+      bgMusic.volume = 0.5;
+      bgMusic.play().catch(function() {});
+    }, 1400);
+
+    // ── TIEMPO REDUCIDO: sobre se oculta a los 1.8s (antes 2.8s) ──
+    setTimeout(function() {
+      envelopeScreen.classList.add('hidden');
+    }, 1800);
+  }
+
+  waxSeal.addEventListener('click', openEnvelope);
+
+  // ─── AUDIO ───
+  audioToggle.addEventListener('click', function() {
+    if (bgMusic.paused) {
+      bgMusic.play();
+      audioToggle.classList.remove('muted');
+    } else {
+      bgMusic.pause();
+      audioToggle.classList.add('muted');
+    }
+  });
+
+  // ─── COUNTDOWN — 23 ENERO 2027 ───
+  var weddingDate = new Date('2027-01-23T16:00:00').getTime();
+
+  function updateCountdown() {
+    var diff = weddingDate - Date.now();
+    var dEl = document.getElementById('countDays');
+    var hEl = document.getElementById('countHours');
+    var mEl = document.getElementById('countMins');
+    var sEl = document.getElementById('countSecs');
+    if (!dEl) return;
+    if (diff <= 0) {
+      dEl.textContent = hEl.textContent = mEl.textContent = sEl.textContent = '00';
+      return;
+    }
+    dEl.textContent = String(Math.floor(diff / 86400000)).padStart(2,'0');
+    hEl.textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2,'0');
+    mEl.textContent = String(Math.floor((diff / 60000) % 60)).padStart(2,'0');
+    sEl.textContent = String(Math.floor((diff / 1000) % 60)).padStart(2,'0');
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // ─── SPARKLES ───
+  var sparkleLayer = document.getElementById('sparkleLayer');
+  for (var j = 0; j < 25; j++) {
+    var sp = document.createElement('div');
+    sp.className = 'sparkle';
+    sp.style.width = sp.style.height = Math.random() * 4 + 2 + 'px';
+    sp.style.top  = Math.random() * 100 + '%';
+    sp.style.left = Math.random() * 100 + '%';
+    sp.style.animationDuration = Math.random() * 3 + 2 + 's';
+    sp.style.animationDelay   = Math.random() * 5 + 's';
+    sparkleLayer.appendChild(sp);
+  }
+
+  // ─── SCROLL REVEAL ───
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.15 });
+    reveals.forEach(function(el) { obs.observe(el); });
+  } else {
+    window.addEventListener('scroll', function() {
+      reveals.forEach(function(el) {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.85) el.classList.add('visible');
+      });
+    });
+  }
+
+  // ─── COPIAR IBAN ───
+  var btnCopy = document.getElementById('btnCopy');
+  btnCopy.addEventListener('click', function() {
+    var iban = 'Cuenta bancaria por confirmar';
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(iban).then(function() {
+        btnCopy.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Copiado!';
+        setTimeout(function() {
+          btnCopy.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copiar';
+        }, 2000);
+      });
+    }
+  });
+
+  // ─── FULLSCREEN + VIEWPORT REAL ───
+  function setVH() {
+    var vh = window.innerHeight * 0.01;
+    document.documentElement.style.setProperty('--vh', vh + 'px');
+    document.documentElement.style.setProperty('--real-vh', window.innerHeight + 'px');
+  }
+  setVH();
+  window.addEventListener('resize', setVH);
+  window.addEventListener('orientationchange', function() { setTimeout(setVH, 100); });
+
+  if (window.innerWidth <= 768) { setTimeout(function() { window.scrollTo(0, 1); }, 100); }
+
+  function requestFullscreen() {
+    var el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(function(){});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else if (el.msRequestFullscreen) el.msRequestFullscreen();
+  }
+  waxSeal.addEventListener('click', function() { requestFullscreen(); }, { once: true });
+
+  var lastST = 0;
+  document.querySelector('.invitation-wrapper').addEventListener('scroll', function() {
+    var st = this.scrollTop;
+    if (st > lastST && st > 50) window.scrollTo(0, 1);
+    lastST = st <= 0 ? 0 : st;
+  });
+
+})();
+</script>
+
+</body>
+</html>
